@@ -1,14 +1,32 @@
 #!/bin/bash
 
-set -e
+set -euo pipefail
 
 # Default configuration
 PREFIX="refs #"
 NO_PREFIX=false
 
 usage() {
-    echo "Usage: $0 [--prefix=\"prefix\"] [--no-prefix]"
+    echo "Usage: install.sh [--prefix=\"prefix\"] [--no-prefix]"
+    echo "       install.sh --help"
     exit 1
+}
+
+help() {
+    echo "Install the git-flow-hook commit-msg hook into the current git repository."
+    echo ""
+    echo "Usage: install.sh [--prefix=\"prefix\"] [--no-prefix]"
+    echo ""
+    echo "Options:"
+    echo "  --prefix=\"prefix\"  Prefix appended before the task ID (default: \"refs #\")"
+    echo "  --no-prefix        Append only the task ID, without a prefix"
+    echo "  -h, --help         Show this help"
+    echo ""
+    echo "Examples:"
+    echo "  install.sh"
+    echo "  install.sh --prefix=\"ID:\""
+    echo "  install.sh --no-prefix"
+    exit 0
 }
 
 # Parse arguments
@@ -22,15 +40,24 @@ while [[ "$#" -gt 0 ]]; do
             NO_PREFIX=true
             shift
             ;;
+        -h|--help)
+            help
+            ;;
         *)
             usage
             ;;
     esac
 done
 
+# Check if git is available (required to locate the hooks directory)
+if ! command -v git > /dev/null 2>&1; then
+    echo "Error: git is not installed or not in PATH." >&2
+    exit 1
+fi
+
 # Check if we are in a git repository
 if ! git rev-parse --is-inside-work-tree > /dev/null 2>&1; then
-    echo "Error: Not a git repository. Please run this from the root of a Git repository."
+    echo "Error: Not a git repository. Please run this inside a Git repository."
     exit 1
 fi
 
@@ -39,12 +66,16 @@ fi
 HOOK_PATH="$(git rev-parse --git-path hooks/commit-msg)"
 mkdir -p "$(dirname "$HOOK_PATH")"
 
+# Quote PREFIX for safe embedding into the generated hook, so values
+# containing quotes, "$" or backticks cannot break (or inject into) it.
+PREFIX_Q=$(printf '%q' "$PREFIX")
+
 # Create the hook script content
 cat <<EOF > "$HOOK_PATH"
 #!/bin/bash
 
 # Configuration set by installer
-PREFIX="$PREFIX"
+PREFIX=$PREFIX_Q
 NO_PREFIX=$NO_PREFIX
 
 # Get the current branch name
