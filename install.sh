@@ -34,7 +34,10 @@ if ! git rev-parse --is-inside-work-tree > /dev/null 2>&1; then
     exit 1
 fi
 
-HOOK_PATH=".git/hooks/commit-msg"
+# Resolve the real hooks path via git (respects GIT_DIR, linked worktrees,
+# submodules and core.hooksPath) instead of assuming a cwd-relative .git/hooks.
+HOOK_PATH="$(git rev-parse --git-path hooks/commit-msg)"
+mkdir -p "$(dirname "$HOOK_PATH")"
 
 # Create the hook script content
 cat <<EOF > "$HOOK_PATH"
