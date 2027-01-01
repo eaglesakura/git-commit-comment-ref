@@ -1,0 +1,9 @@
+# Testing artifacts
+test_hook.sh
+test_repo_tmp/
+
+# macOS
+.DS_Store
+
+# Temporary files
+*.tmp
